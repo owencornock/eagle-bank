@@ -6,7 +6,7 @@ paths:
 
 # Test fixtures
 
-How to build what tests rely on: builders, in-memory adapters and the shared Spring test setup. Add a fixture when a test needs it, not before.
+How to build what tests rely on: builders, in-memory fakes and the shared Spring test setup. Add a fixture when a test needs it, not before.
 
 ## Builders
 
@@ -36,11 +36,12 @@ public final class CustomerBuilder {
 }
 ```
 
-## In-memory adapters
+## In-memory fakes
 
-- Every repository interface has two implementations: the Postgres adapter (production) and an in-memory adapter (here).
+- Every repository interface has two implementations: the Postgres one (production) and an in-memory fake (here).
+- Every gateway to an external system has an in-memory fake too, which a test can set up to return each outcome the real system can.
 - The fake enforces what the schema enforces (unique constraints, required fields), and both implementations throw the same domain exception when one is broken.
-- Both pass the same repository contract test (see `testing.md`).
+- A repository fake and the Postgres implementation pass the same contract test (see `testing.md`). If a gateway fake's behaviour matters to the tests, hold it to the HTTP implementation, run against WireMock, with a shared contract test the same way.
 
 ## Shared Spring test setup
 

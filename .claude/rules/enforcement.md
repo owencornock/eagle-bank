@@ -3,6 +3,7 @@ paths:
   - "pom.xml"
   - "build.gradle*"
   - ".github/workflows/**"
+  - ".gitlab-ci.yml"
   - "**/src/test/**/enforcement/**"
   - "docs/mutation-notes.md"
   - "**/target/pit-reports/**"
@@ -15,7 +16,7 @@ A rule that only lives in a document will drift, so each one is backed by someth
 
 ## Mutation testing (PIT)
 
-- PIT runs over the unit tests only. Set `targetTests` to the `*Test` classes, so it never starts Spring or Docker. It mutates the `domain` and `application` packages, where the rules and results live. Controllers and adapters are proven by the integration and contract tests. That scoping is deliberate, so record it in a comment in the build file.
+- PIT runs over the unit tests only. Set `targetTests` to the `*Test` classes, so it never starts Spring or Docker. It mutates each feature's `type`, `validation` and `service` packages, where the rules and results live. Controllers, repositories, mappers and external-system clients are proven by the integration and contract tests. That scoping is deliberate, so record it in a comment in the build file.
 - PIT needs `pitest-junit5-plugin` (on JUnit 6 too) and a `junit-platform-launcher` that matches the project's JUnit version. If PIT finds no tests or dies on startup, fix that. Don't drop PIT.
 - The build fails below PIT's `mutationThreshold`. It's a ratchet: set it to the current score rounded down, raise it when the score improves, and never lower it.
 - Line coverage is reported for information. It isn't gated.
@@ -37,14 +38,17 @@ The rules, and the JSON check below, live in one `enforcement` test package. Use
 
 Production code fails the build when:
 
-- `domain` depends on Spring, JPA, Jackson, Bean Validation, `application` or `adapter`
-- `application` depends on `adapter`, or on anything from Spring besides `@Service` and `@Transactional`
-- a controller depends on a repository rather than a service
-- `adapter.web` and `adapter.postgres` depend on each other
-- `domain` or `application` calls the no-argument `Instant.now()`, `LocalDate.now()` or `LocalDateTime.now()`, or `UUID.randomUUID()`, because time and IDs come in through `Clock` and `IdGenerator`
+- a package inside a feature uses one that the table in `architecture.md` doesn't allow
+- one feature uses another feature's `controller`, `repository`, `entity`, `mapper` or `dto`
+- features depend on each other in a cycle
+- `type` or `validation` depends on Spring, JPA, Jackson or Bean Validation
+- a service uses anything from Spring besides `@Service` and `@Transactional`
+- `common` depends on a feature or an external system's package, or anything depends on `config`
+- an external system's package depends on a feature, or a feature uses its HTTP implementation rather than its gateway interface
+- `type`, `validation` or `service` calls the no-argument `Instant.now()`, `LocalDate.now()` or `LocalDateTime.now()`, or `UUID.randomUUID()`, because time and IDs come in through `Clock` and `IdGenerator`
 - ArchUnit's built-in `GeneralCodingRules` are broken: no field injection, no generic exceptions, no `System.out`, no `java.util.logging`
 
-ArchUnit's `layeredArchitecture()` covers the dependencies between our own packages in one rule; the framework bans are separate rules.
+Write the feature rules with wildcard packages, such as `..service..` and `..controller..`, so one set of rules covers every feature, including ones added later. `slices().matching("<base package>.(*)..")` with `beFreeOfCycles()` covers the cycle rule.
 
 Test code fails the build on:
 
@@ -56,7 +60,7 @@ Test code fails the build on:
 - calls to `Thread.sleep`
 - test method names that aren't camelCase
 - integration or contract tests without a `@DisplayName`
-- any `.json` file under `src/test/resources` outside the WireMock stubs folder (a plain test, not an ArchUnit rule)
+- any `.json` file in the test resources outside the WireMock stubs folder (a plain test, not an ArchUnit rule)
 
 If existing code breaks a rule when the rule is added, fix it in the same change if that's small. If it isn't, wrap the rule in ArchUnit's `FreezingArchRule` so only new violations fail the build, and shrink the frozen list over time.
 

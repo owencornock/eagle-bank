@@ -13,7 +13,7 @@ Work in phases. Where a phase says STOP, stop and wait for me.
 ## Phase 1: Audit (no changes to tests or production code)
 
 1. **Stack.** Record the versions of Java, Spring Boot, JUnit, Testcontainers, PIT, ArchUnit and LSD, and whether the build is Maven or Gradle. `test-fixtures.md` names different HTTP test clients and LSD setups for different versions, so say which apply here.
-2. **Instruction files.** Each rule file only loads for files that match its `paths:` list. Check every list against this repo's layout (source sets, the fixtures package, the build file, the CI folder, where PIT writes its report) and list any pattern that wouldn't match. Also list anything in `CLAUDE.md`, or any other instruction file, that repeats or contradicts these rules.
+2. **Instruction files.** Each rule file only loads for files that match its `paths:` list. Check every list against this repo's layout (source sets, the build file, the CI config, where PIT writes its report) and list any pattern that wouldn't match. Also list anything in `CLAUDE.md`, or any other instruction file, that repeats or contradicts these rules.
 3. **Baseline.** Run the build and record:
    - unit test count and run time
    - integration test count and run time
@@ -55,7 +55,7 @@ Then build the fixtures, before rewriting any tests:
 - builders for every domain object and request DTO, and for any commands (tiny types just use `of()`)
 - `@IntegrationTest`, the Testcontainers config, `DatabaseCleaner`, the fixed `Clock`, `TestIdGenerator`, the reset extension and any LSD wiring
 - `Given`, and the API drivers on the HTTP test client `test-fixtures.md` names for this Spring Boot version
-- an in-memory adapter for each repository, with its repository contract test
+- an in-memory fake for each repository, with its repository contract test, and for each external-system gateway
 - PIT configured as `enforcement.md` describes
 - `junit-platform.properties` with random test order
 

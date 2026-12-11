@@ -4,15 +4,15 @@ How this repo is built and tested, for people and for Claude. This file is alway
 
 | File | Loads for | Covers |
 |---|---|---|
-| `architecture.md` | production code | layers, thin services, result types, adapters |
+| `architecture.md` | production code | feature packages, thin services, result types, external systems |
 | `testing.md` | every test | what to test at which level, test data, unit tests, mocks, style |
 | `integration-tests.md` | `*IT` tests | one Spring context, real HTTP and Postgres, LSD, API contracts |
-| `test-fixtures.md` | test fixtures | builders, in-memory adapters, the shared Spring test setup |
+| `test-fixtures.md` | test fixtures | builders, in-memory fakes, the shared Spring test setup |
 | `enforcement.md` | build file, CI, enforcement tests, PIT reports | PIT, ArchUnit, CI |
 
 ## Reading the examples
 
-The examples use an invented customer domain (`Customer`, `Email`, `RegisterCustomer`). They show the shape of a pattern, not code to write: use this repo's real types and names. The rules are literal, and so are the names of the shared pieces, such as `@IntegrationTest`, `Given`, `TestTime`, the `fixtures` package and the `*IT` suffix.
+The examples use an invented customer domain (`Customer`, `Email`, `RegisterCustomer`). They show the shape of a pattern, not code to write: use this repo's real types and names. The rules are literal, and so are the names of the shared pieces, such as `@IntegrationTest`, `Given`, `TestTime`, the `testFixtures` and `integrationTest` source sets, and the `*IT` suffix.
 
 ## Always
 
@@ -36,7 +36,7 @@ Work outside-in and test-first. At each step, write the smallest code that makes
 
 1. Write each acceptance criterion as the `@DisplayName` of a new integration test that goes through the API driver. Run it and watch it fail for the right reason (a 404, say, not a compile error somewhere else).
 2. Add any new tiny types, with parameterised boundary cases.
-3. If there's a business rule, write it as a pure domain function, tested with plain values.
-4. Add the service method and its result type, tested against the in-memory adapters. If a repository needs a new method, add cases to its contract test first, then implement it in both adapters.
+3. If there's a business rule, write it as a pure function in `type` or `validation`, tested with plain values.
+4. Add the service method and its result type, tested against the in-memory fakes. If a repository needs a new method, add cases to its contract test first, then implement it in both the fake and the Postgres repository.
 5. Add the controller mapping, with a case for every result, and the endpoint's contract test (the one place JSON gets written).
 6. Make the acceptance test pass. Check that the LSD diagram tells the story, then run PIT on the code you changed and triage any survivors as `enforcement.md` describes.

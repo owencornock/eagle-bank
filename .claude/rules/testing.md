@@ -24,7 +24,7 @@ Test each behaviour once, at the lowest level where it can be observed, plus one
 |---|---|---|
 | Tiny types | Every invariant: validation, normalisation, limits | Plain JUnit, `@ParameterizedTest` |
 | Domain rules | Business rules, where there are any | Plain JUnit, plain values |
-| Services | Every result each operation can return | Plain JUnit + in-memory adapters |
+| Services | Every result each operation can return | Plain JUnit + in-memory fakes |
 | Repository contract | Behaviour of each repository | One abstract suite, run against in-memory **and** Postgres |
 | HTTP integration | Wiring: each result's status code, error mapping, validation, real Postgres | `@IntegrationTest` + API drivers over real HTTP |
 | API contract | Exact wire format of each endpoint | Inline JSON, strict comparison |
@@ -57,7 +57,7 @@ Validation lives in the tiny types, so that's where it's tested: thoroughly, and
 
 ## Service and repository tests
 
-- Service tests are plain JUnit against the in-memory adapters and the test ID generator (plus the fixed clock, if the service uses one). They assert on the result returned and on what's now stored, never on which calls were made. They need no Spring and no Docker, so they're fast, and they're what PIT runs against.
+- Service tests are plain JUnit against the in-memory fakes (repositories and gateways) and the test ID generator (plus the fixed clock, if the service uses one). They assert on the result returned and on what's now stored, never on which calls were made. They need no Spring and no Docker, so they're fast, and they're what PIT runs against.
 - Each repository has one abstract contract test holding all of its behaviour tests: save/load round-trip, update, delete, not found, uniqueness, ordering, filtering and paging, whatever the interface offers. Two subclasses run it, `InMemory…Test` and `Postgres…IT`, and both must pass. That's what stops the fake drifting from the real thing.
 - The contract's tests have a `@DisplayName`, because they run as an `*IT` too.
 - Where a Java collection and Postgres can disagree, the contract's test data makes them show it: mixed-case and accented text for ordering and matching, and more rows than one page for paging.
@@ -128,6 +128,7 @@ class CustomerServiceTest {
 
 ## Where things live
 
-- Test packages mirror the production layout.
-- Unit tests are named `*Test` and run in the normal test task. Integration and contract tests are named `*IT` and run separately (Maven Failsafe, or a Gradle `integrationTest` suite), so the fast loop stays fast.
-- Fixtures live together in one `fixtures` package, or in a `testFixtures` source set if the Gradle build uses `java-test-fixtures`. That covers builders, in-memory adapters, `Given`, API drivers, `TestTime`, `TestIdGenerator`, `DatabaseCleaner` and `@IntegrationTest`.
+- Test packages mirror the production layout: a test sits in the same feature and role package as the class it tests.
+- Unit tests live in `src/test`, are named `*Test`, and run in the normal test task.
+- Integration and contract tests live in the `integrationTest` source set, are named `*IT`, and run in their own task, so the fast loop stays fast. (On Maven, they sit in `src/test` and Failsafe runs them.)
+- Fixtures live in the `testFixtures` source set (Gradle's `java-test-fixtures`), in the same packages as the classes they stand in for. On Maven, they go in a `fixtures` test package instead. That covers builders, in-memory fakes, `Given`, API drivers, `TestTime`, `TestIdGenerator`, `DatabaseCleaner` and `@IntegrationTest`.
